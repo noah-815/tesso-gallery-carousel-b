@@ -20,9 +20,8 @@
      3) 자동 넘기기 — on/off (데모 패널)
      4) 인디케이터 — 라인 인디케이터 (B 상품 캐러셀과 같은 규칙)
         · 1px 라인(20%) 위의 thumb(#111)
-        · thumb 폭 = 보이는 비율 (1장 / 전체), 위치 = 현재 순번
-        · 마지막 → 처음으로 넘어가면 thumb 도 처음 자리로 돌아간다
-        · 옵션 — 이동(기본) / 차오름(왼쪽부터 현재 순번만큼 채움) — 데모 패널
+        · 차오름 — 왼쪽부터 현재 순번만큼 채움 (폭 = 순번 / 전체)
+        · 마지막 → 처음으로 넘어가면 1칸으로 줄어든다
      ───────────────────────────────────────────────────────────── */
   :root {
     /* Spacing ---------------------------------------------------- */
@@ -109,10 +108,9 @@
   }
   .line-indicator__thumb {
     position: absolute; left: 0; top: 0; height: 100%;
-    width: 100%;                      /* JS 가 1 / 이미지 수 로 갱신 */
+    width: 0;                         /* JS 가 순번 / 이미지 수 로 갱신 */
     background: var(--ind-active);
-    transition: transform var(--slide-dur) var(--slide-ease), width var(--slide-dur) var(--slide-ease);
-    will-change: transform;
+    transition: width var(--slide-dur) var(--slide-ease);
   }
 
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -180,11 +178,6 @@
   <div class="demo-seg" id="autoToggle">
     <button type="button" data-auto="on">on</button>
     <button type="button" data-auto="off">off</button>
-  </div>
-  <strong>인디케이터</strong>
-  <div class="demo-seg" id="indToggle">
-    <button type="button" data-ind="move">이동</button>
-    <button type="button" data-ind="fill">차오름</button>
   </div>
   <strong>간격</strong>
   <select id="intervalSel" aria-label="자동 넘기기 간격">
@@ -291,15 +284,12 @@
     settleTimer = setTimeout(settle, ms + 80);
   }
 
-  /* ── 라인 인디케이터 ─────────────────────────────────────────
-     move(기본) — thumb 폭 = 1 / 이미지 수, 위치 = 현재 순번 (thumb 폭 단위로 이동)
-     fill       — 왼쪽부터 차오름. 폭 = (현재 순번 + 1) / 이미지 수, 마지막 → 처음이면 1칸으로 줄어듦 */
-  let indicatorMode = 'move';
+  /* ── 라인 인디케이터 — 차오름 ───────────────────────────────
+     왼쪽부터 채움. 폭 = (현재 순번 + 1) / 이미지 수, 마지막 → 처음이면 1칸으로 줄어듦 */
   function renderIndicator() {
     const n = state.count;
-    const ratio = indicatorMode === 'fill' ? (state.index + 1) / n : 1 / n;
+    const ratio = (state.index + 1) / n;
     thumb.style.width = `${ratio * 100}%`;
-    thumb.style.transform = indicatorMode === 'fill' ? 'translateX(0)' : `translateX(${state.index * 100}%)`;
     lineIndicator.parentElement.parentElement.hidden = n < 2;
     live.textContent = `${state.index + 1} / ${n}`;
     readout.innerHTML = `현재 <b>${state.index + 1} / ${n}</b> · thumb 폭 <b>${Math.round(ratio * 100)}%</b>`;
@@ -360,14 +350,6 @@
     on ? startAuto() : stopAuto();
   }
   autoBtns.forEach(b => b.addEventListener('click', () => setAuto(b.dataset.auto === 'on')));
-  const indBtns = document.querySelectorAll('#indToggle button');
-  function setIndicatorMode(mode) {
-    indicatorMode = mode;
-    indBtns.forEach(b => b.classList.toggle('is-on', b.dataset.ind === mode));
-    renderIndicator();
-  }
-  indBtns.forEach(b => b.addEventListener('click', () => setIndicatorMode(b.dataset.ind)));
-  setIndicatorMode('move');
 
   document.getElementById('intervalSel').addEventListener('change', e => { state.interval = +e.target.value; restartAuto(); });
   document.getElementById('countSel').addEventListener('change', e => { state.count = +e.target.value; state.animating = false; build(); restartAuto(); });
